@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Защита бюджета HR</title>
+<style>
+:root{
+  color-scheme: light;
+  --paper:#fcfcfb; --ink:#0b0b0b; --ink2:#3d3c39; --muted:#5f5e5a; --edge:#e2e0da; --wash:#f2f1ed;
+  --keep:#2a78d6;   /* сохранили / пилот / экономия */
+  --cut:#eb6834;    /* срез / потери / остальные */
+  --s3:#1baf7a; --s4:#eda100;
+  --sans:"Segoe UI","Helvetica Neue",Arial,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#1b1b1a;color:var(--ink);font-family:var(--sans);overflow:hidden}
+#viewport{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--paper);overflow:hidden}
+.slide{position:absolute;inset:0;padding:64px 100px 110px;display:flex;flex-direction:column;gap:36px;
+  visibility:hidden;opacity:0;transition:opacity .2s;font-size:44px;line-height:1.25}
+.slide.active{visibility:visible;opacity:1}
+.slide *{margin:0}
+h1{font-size:104px;line-height:1.05;font-weight:700;letter-spacing:-.01em}
+h2{font-size:72px;line-height:1.08;font-weight:700;letter-spacing:-.01em;max-width:1720px}
+.kicker{font-size:30px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.muted{color:var(--muted)}
+.s{font-size:38px;line-height:1.3}
+.xs{font-size:30px;line-height:1.3}
+.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+b{font-weight:700}
+.foot{position:absolute;left:100px;right:100px;bottom:34px;display:flex;justify-content:space-between;
+  font-size:24px;color:var(--muted);border-top:2px solid var(--edge);padding-top:14px}
+.badge{display:inline-block;border:3px solid var(--ink2);color:var(--ink);border-radius:12px;padding:8px 20px;font-size:34px;font-weight:600}
+.row{display:flex;gap:40px}
+.grow{flex:1;min-width:0}
+.card{background:var(--wash);border-radius:22px;padding:30px 36px}
+.mid{font-size:80px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.lab{font-size:32px;line-height:1.25;margin-top:14px;color:var(--ink2)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:16px 18px;border-bottom:2px solid var(--edge);vertical-align:middle}
+th{font-size:28px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+td.r,th.r{text-align:right}
+tr.total td{border-bottom:none;border-top:4px solid var(--ink);font-weight:700}
+.formula{font-size:40px;white-space:nowrap;font-weight:600;background:var(--wash);border-radius:18px;padding:24px 34px;text-align:center}
+.chip{display:inline-block;border-radius:10px;padding:2px 14px;font-weight:700}
+.chip.hi{background:#dcebfb;color:#0f4a8a}
+.chip.zero{background:var(--edge);color:var(--ink2)}
+.big-list{display:flex;flex-direction:column;gap:34px;font-size:52px;line-height:1.2}
+.big-list .num{display:inline-flex;align-items:center;justify-content:center;width:84px;height:84px;border-radius:50%;
+  background:var(--ink);color:#fff;font-weight:700;margin-right:30px;flex:none}
+.big-list > div{display:flex;align-items:center}
+svg text{font-family:var(--sans)}
+/* калькулятор */
+.ctl{display:grid;grid-template-columns:250px 1fr 130px;align-items:center;gap:14px 24px;font-size:38px}
+.ctl input[type=range]{width:100%;height:48px;accent-color:var(--cut);cursor:pointer}
+.ctl .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:2px solid var(--edge);border-radius:12px;overflow:hidden}
+.seg button{font:inherit;font-size:30px;border:0;background:#fff;padding:12px 22px;cursor:pointer;color:var(--ink2)}
+.seg button.on{background:var(--ink);color:#fff}
+.btn{font:inherit;font-size:30px;font-weight:600;border:2px solid var(--edge);background:#fff;border-radius:12px;padding:10px 22px;cursor:pointer}
+#tip{position:fixed;pointer-events:none;background:#0b0b0b;color:#fff;font:600 16px/1.35 var(--sans);padding:8px 12px;border-radius:8px;
+  opacity:0;transition:opacity .1s;z-index:10;max-width:320px}
+#nav{position:fixed;right:14px;bottom:12px;display:flex;gap:8px;z-index:5;opacity:.35;transition:opacity .2s}
+#nav:hover{opacity:1}
+#nav button{font:600 15px var(--sans);border:1px solid #888;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+.hit{fill:transparent}
+</style>
+</head>
+<body>
+<!-- ВСЕ ДАННЫЕ ВЫМЫШЛЕНЫ. Учебный прототип. Параметры ниже сверяет model.py -->
+<script id="model" type="application/json">
+{"budget":{"recruit":3600000,"onboard":1200000,"training":4200000,"develop":1200000,"retain":1800000},
+ "dep":25000,"day":300,"hires":700,"contractors":2000,"ending":1000,"leads":60,"leadPremium":40000,
+ "effect30":{"recruit":12,"onboard":6,"training":1,"develop":15,"retain":8}}
+</script>
+<div id="viewport"><div id="stage">
+
+<!-- 1 -->
+<section class="slide" style="justify-content:center;gap:48px">
+  <div class="kicker">Встреча с собственником · январь 2008</div>
+  <h1>Бюджет HR:<br>расход или защита денег?</h1>
+  <div class="row" style="gap:22px;flex-wrap:wrap">
+    <span class="badge">Blackwater — вымышленная модель</span>
+    <span class="badge">Учебный прототип · данные вымышлены</span>
+  </div>
+  <p class="s muted">2 300 человек · бюджет HR $12M в год</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Ответ сразу</div>
+  <h2>Срез 30% сэкономит $3,6M, а потеряем $8,12M</h2>
+  <svg id="ch-answer" viewBox="0 0 1720 300" width="1720" height="300" role="img" aria-label="Экономия $3,6M против потерь $8,12M"></svg>
+  <div class="grid3">
+    <div class="card"><div class="mid n">$2,26</div><p class="lab">теряем на каждый сэкономленный $1</p></div>
+    <div class="card"><div class="mid n">−$4,52M</div><p class="lab">чистый минус за год</p></div>
+    <div class="card"><div class="mid n">35% → 41%</div><p class="lab">текучесть после среза</p></div>
+  </div>
+  <div class="foot"><span>Учебный прототип · данные вымышлены · Blackwater (вымышл.), январь 2008</span><span class="pg"></span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Описательная аналитика · что произошло?</div>
+  <h2>Бюджет HR 2007: $12M</h2>
+  <svg id="ch-budget" viewBox="0 0 1720 600" width="1720" height="600" role="img" aria-label="Бюджет HR по статьям: подбор $3,6M, адаптация $1,2M, обучение $4,2M, развитие $1,2M, удержание $1,8M"></svg>
+  <div class="foot"><span>Учебный прототип · данные вымышлены · ≈ $5 200 на человека в год</span><span class="pg"></span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Описательная аналитика · что произошло?</div>
+  <h2>HR-метрики 2007 · 2 000 контрактников</h2>
+  <div class="grid3">
+    <div class="card"><div class="mid n">35%</div><p class="lab"><b>Total Turnover</b><br>700 уходов из 2 000</p></div>
+    <div class="card"><div class="mid n">12%</div><p class="lab"><b>Early Turnover</b><br>84 из 700 новичков за 90 дней</p></div>
+    <div class="card"><div class="mid n">30 дн.</div><p class="lab"><b>Time-to-Fill</b><br>от заявки до выхода</p></div>
+    <div class="card"><div class="mid n">60%</div><p class="lab"><b>Продления контракта</b><br>600 из 1 000</p></div>
+    <div class="card"><div class="mid n">98%</div><p class="lab"><b>Действующие допуски</b><br>40 человек без допуска</p></div>
+    <div class="card"><div class="mid n">+8</div><p class="lab"><b>eNPS</b><br>средний уровень (0…30)</p></div>
+  </div>
+  <div class="foot"><span>Учебный прототип · данные вымышлены · текучесть = уволившиеся ÷ средняя численность</span><span class="pg"></span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Описательная аналитика · сколько это стоит</div>
+  <h2>Замена одного человека — $25 000</h2>
+  <svg id="ch-dep" viewBox="0 0 1720 250" width="1720" height="250" role="img" aria-label="Из чего складываются $25 000"></svg>
+  <div class="row">
+    <div class="card grow"><div class="mid n">$17,5M</div><p class="lab">700 × $25 000 в год —<br><b>больше всего бюджета HR</b></p></div>
+    <div class="card grow"><div class="mid n">$300</div><p class="lab">день пустого места:<br>штраф $150 + маржа $150</p></div>
+  </div>
+  <div class="foot"><span>Учебный прототип · данные вымышлены · Cost-per-Hire по составу лекции + обязательная подготовка</span><span class="pg"></span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Логика связи</div>
+  <h2>HR-метрика → работа → деньги</h2>
+  <table class="s">
+    <thead><tr><th style="width:250px">Статья</th><th>HR-метрика</th><th>Операционный результат</th><th>Финансовый результат</th></tr></thead>
+    <tbody>
+      <tr><td><b>Подбор</b></td><td>Time-to-Fill 30 дн.</td><td>места заняты</td><td class="n"><b>$300</b> / день пустого места</td></tr>
+      <tr><td><b>Адаптация</b></td><td>Early Turnover 12%</td><td>меньше повторных наймов</td><td class="n"><b>$25 000</b> / уход</td></tr>
+      <tr><td><b>Обучение</b></td><td>допуски 98%</td><td>нет отстранений</td><td class="n"><b>$300</b> / день отстранения</td></tr>
+      <tr><td><b>Развитие</b></td><td>свои руководители 70%</td><td>меньше ошибок</td><td class="n"><b>$40 000</b> / внешний найм</td></tr>
+      <tr><td><b>Удержание</b></td><td>продления 60%</td><td>опыт остаётся</td><td class="n"><b>$25 000</b> / непродление</td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>Учебный прототип · данные вымышлены</span><span class="pg"></span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Диагностическая аналитика · почему?</div>
+  <h2>Пилот наставничества: 8% против 13,6%</h2>
+  <div class="row" style="align-items:flex-start;gap:50px">
+    <svg id="ch-pilot" viewBox="0 0 1060 600" width="1060" height="600" role="img" aria-label="Early Turnover по кварталам 2007: пилот 8%, остальные 13,6%"></svg>
+    <div class="grow" style="display:flex;flex-direction:column;gap:28px">
+      <div class="card"><div class="mid n">200 / 500</div><p class="lab">наймов с наставником / без. Тот же год, те же задачи</p></div>
+      <div class="card"><div class="mid n">$0,7M</div><p class="lab">в год, если наставник у всех: 28 уходов × $25 000</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Учебный прототип · данные вымышлены · Early Turnover = ушедшие за 90 дней ÷ все принятые</span><span class="pg"></span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Предиктивная аналитика · что может произойти?</div>
+  <h2>Срез 30%: потери за 12 месяцев</h2>
+  <table class="s">
+    <thead><tr><th>Статья</th><th class="r">Срез</th><th>Метрика</th><th>Расчёт</th><th class="r">Потери</th></tr></thead>
+    <tbody>
+      <tr><td><b>Подбор</b></td><td class="r n">−$1,08M</td><td class="n">TTF 30 → 42 дн.</td><td class="n xs">700 × 12 дн. × $300</td><td class="r n"><b>$2,52M</b></td></tr>
+      <tr><td><b>Адаптация</b></td><td class="r n">−$0,36M</td><td class="n">Early 12 → 18%</td><td class="n xs">+42 ухода × $25 000</td><td class="r n"><b>$1,05M</b></td></tr>
+      <tr><td><b>Обучение</b></td><td class="r n">−$1,26M</td><td class="n">допуски 98 → 97%</td><td class="n xs">20 чел. × 365 дн. × $300</td><td class="r n"><b>$2,19M</b></td></tr>
+      <tr><td><b>Развитие</b></td><td class="r n">−$0,36M</td><td class="n">свои 70 → 55%</td><td class="n xs">+9 внешних × $40 000</td><td class="r n"><b>$0,36M</b></td></tr>
+      <tr><td><b>Удержание</b></td><td class="r n">−$0,54M</td><td class="n">продления 60 → 52%</td><td class="n xs">+80 уходов × $25 000</td><td class="r n"><b>$2,00M</b></td></tr>
+      <tr class="total"><td>Итого</td><td class="r n">−$3,6M</td><td class="n" colspan="2">Total Turnover 35 → 41% (822 чел.)</td><td class="r n">$8,12M</td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>Учебный прототип · данные вымышлены · формулы и проверка — model.py</span><span class="pg"></span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Предиктивная аналитика · окупаемость</div>
+  <h2>ROI каждой статьи</h2>
+  <div class="formula">ROI = (Финансовый эффект − Полные затраты) ÷ Полные затраты × 100%</div>
+  <svg id="ch-roi" viewBox="0 0 1720 470" width="1720" height="470" role="img" aria-label="ROI: удержание 270%, адаптация 192%, подбор 133%, обучение 74%, развитие 0%"></svg>
+  <div class="foot"><span>Учебный прототип · данные вымышлены · затраты = 30% статьи, эффект = потери, которые они предотвращают · итого 126%</span><span class="pg"></span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Проверка на прочность</div>
+  <h2>Ошиблись вдвое — срез всё равно в минусе</h2>
+  <svg id="ch-stress" viewBox="0 0 1720 340" width="1720" height="340" role="img" aria-label="Экономия $3,6M; потери $8,12M; потери при допущениях ÷2 — $4,06M"></svg>
+  <div class="row">
+    <div class="card grow"><div class="mid n">× 2,26</div><p class="lab">во столько раз нужно ошибиться,<br>чтобы срез вышел в ноль</p></div>
+    <div class="card grow"><div class="mid n">+$0,44M</div><p class="lab">потерь мы не учли<br>(в пользу среза)</p></div>
+  </div>
+  <div class="foot"><span>Учебный прототип · данные вымышлены</span><span class="pg"></span></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Калькулятор · назовите любой срез</div>
+  <h2>Посчитаем прямо сейчас</h2>
+  <div class="row" style="gap:60px">
+    <div style="width:900px;display:flex;flex-direction:column;gap:26px">
+      <div class="ctl" id="ctl"></div>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <span class="xs muted">Все сразу:</span>
+        <button class="btn" data-all="0">0%</button><button class="btn" data-all="10">10%</button>
+        <button class="btn" data-all="30">30%</button><button class="btn" data-all="50">50%</button>
+      </div>
+      <div class="seg" id="k" style="align-self:flex-start"><button class="on" data-k="1">допущения как есть</button><button data-k="0.5">ошиблись вдвое</button></div>
+    </div>
+    <div class="grow" style="display:flex;flex-direction:column;gap:22px">
+      <div class="card"><p class="xs muted">Экономия</p><div class="mid n" id="o-save">$0</div></div>
+      <div class="card"><p class="xs muted">Потери за год</p><div class="mid n" id="o-loss">$0</div></div>
+      <div class="card"><p class="xs muted">Итог</p><div class="mid n" id="o-net">$0</div><p class="xs" id="o-turn" style="margin-top:10px"></p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Учебный прототип · данные вымышлены · модель линейная: при глубоком срезе потери выше</span><span class="pg"></span></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Предписывающая аналитика · что сделать?</div>
+  <h2>Те же $3,6M — из потерь, а не из HR</h2>
+  <table class="s">
+    <thead><tr><th>KPI 2008</th><th class="r">2007</th><th class="r">Цель</th><th class="r">Эффект</th></tr></thead>
+    <tbody>
+      <tr><td>Early Turnover <span class="muted xs">(уровень пилота)</span></td><td class="r">12%</td><td class="r"><b>8%</b></td><td class="r n">$0,70M</td></tr>
+      <tr><td>Продления контракта</td><td class="r">60%</td><td class="r"><b>69%</b></td><td class="r n">$2,25M</td></tr>
+      <tr><td>Time-to-Fill</td><td class="r n">30 дн.</td><td class="r n"><b>25 дн.</b></td><td class="r n">$1,05M</td></tr>
+      <tr><td>Развитие: свои старшие смен</td><td class="r">70%</td><td class="r">53%</td><td class="r n">−$0,40M</td></tr>
+      <tr><td>eNPS</td><td class="r">+8</td><td class="r"><b>+20</b></td><td class="r muted xs">ранний сигнал</td></tr>
+      <tr class="total"><td colspan="3">Итого · Total Turnover 35% → 29%</td><td class="r n">$3,6M</td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>Учебный прототип · данные вымышлены</span><span class="pg"></span></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Предписывающая аналитика · решение сегодня</div>
+  <h2>Прошу</h2>
+  <div class="big-list">
+    <div><span class="num">1</span><span>Сохранить бюджет <b>$12M</b>; <b>$0,4M</b> из развития — в наставничество и удержание</span></div>
+    <div><span class="num">2</span><span>Утвердить KPI: <b>−$3,6M</b> потерь за 2008 год</span></div>
+    <div><span class="num">3</span><span>Проверять раз в квартал. Нет результата к июлю — срез</span></div>
+  </div>
+  <div class="foot"><span>Учебный прототип · данные вымышлены</span><span class="pg"></span></div>
+</section>
+
+</div></div>
+<div id="tip"></div>
+<div id="nav"><button id="prev" aria-label="Назад">←</button><button id="next" aria-label="Вперёд">→</button></div>
+
+<script>
+(function(){
+const M = JSON.parse(document.getElementById('model').textContent);
+const NS='http://www.w3.org/2000/svg';
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {keep:css('--keep'),cut:css('--cut'),s3:css('--s3'),s4:css('--s4'),ink:css('--ink'),ink2:css('--ink2'),muted:css('--muted'),edge:css('--edge'),paper:css('--paper')};
+const fmtM = v => '$' + (v/1e6).toFixed(2).replace('.', ',').replace(/,00$/,'').replace(/(,\d)0$/,'$1') + 'M';
+
+const tip = document.getElementById('tip');
+function bindTip(e, text){
+  e.addEventListener('mousemove', ev=>{tip.textContent=text; tip.style.opacity=1;
+    tip.style.left=(ev.clientX+14)+'px'; tip.style.top=(ev.clientY+14)+'px';});
+  e.addEventListener('mouseleave', ()=>tip.style.opacity=0);
+}
+function el(tag, attrs, parent, text){
+  const e=document.createElementNS(NS,tag);
+  for(const k in attrs) e.setAttribute(k, attrs[k]);
+  if(text!==undefined) e.textContent=text;
+  if(parent) parent.appendChild(e); return e;
+}
+function hbar(svg, x, y, w, h, color){
+  const r=Math.min(4,w/2,h/2);
+  if(w<=0) return el('rect',{x,y,width:0,height:h},svg);
+  const d=`M${x},${y} H${x+w-r} Q${x+w},${y} ${x+w},${y+r} V${y+h-r} Q${x+w},${y+h} ${x+w-r},${y+h} H${x} Z`;
+  return el('path',{d,fill:color},svg);
+}
+// горизонтальные бары: rows = [подпись, значение, цвет, текст значения, подсказка]
+function bars(id, rows, {L, W, max, h, gap, lab=44, val=48}){
+  const s=document.getElementById(id);
+  rows.forEach((r,i)=>{
+    const y=i*(h+gap), w=W*r[1]/max;
+    el('text',{x:0,y:y+h/2+lab*0.36,'font-size':lab,fill:C.ink,'font-weight':600},s,r[0]);
+    hbar(s,L,y,w,h,r[2]);
+    el('text',{x:L+w+20,y:y+h/2+val*0.36,'font-size':val,'font-weight':700,fill:C.ink},s,r[3]);
+    const hit=el('rect',{x:0,y,width:1720,height:h,class:'hit'},s); bindTip(hit,r[4]||r[0]+': '+r[3]);
+  });
+  el('line',{x1:L,x2:L,y1:-10,y2:rows.length*(h+gap)-gap+10,stroke:C.ink,'stroke-width':2},s);
+  return s;
+}
+
+// 2: ответ
+bars('ch-answer',[['Экономия от среза',3.6e6,C.keep,'$3,6M'],['Потери за год',8.12e6,C.cut,'$8,12M']],
+     {L:440,W:1060,max:9e6,h:110,gap:50,lab:44,val:60});
+
+// 3: бюджет
+(function(){
+  const names=[['Обучение','training'],['Подбор','recruit'],['Удержание','retain'],['Адаптация','onboard'],['Развитие','develop']];
+  const tot=Object.values(M.budget).reduce((a,b)=>a+b,0);
+  bars('ch-budget', names.map(([n,k])=>[n,M.budget[k],C.keep,fmtM(M.budget[k])+' · '+Math.round(M.budget[k]/tot*100)+'%']),
+       {L:330,W:960,max:4.4e6,h:84,gap:34,lab:46,val:46});
+})();
+
+// 5: из чего $25 000 (состав Cost-per-Hire по лекции + подготовка)
+(function(){
+  const s=document.getElementById('ch-dep'), W=1720, parts=[
+    ['Поиск и найм',5000,C.keep,'инструменты поиска, время рекрутеров, человекочасы руководителей'],
+    ['Подготовка',8000,C.cut,'обязательная подготовка и допуски'],
+    ['Упущенная выгода',9000,C.s3,'30 дней пустого места × $300'],
+    ['Адаптация',3000,C.s4,'первые недели вполсилы']];
+  let x=0; const tot=parts.reduce((a,p)=>a+p[1],0);
+  parts.forEach((p,i)=>{
+    const last=i===parts.length-1, w=W*p[1]/tot-(last?0:3);
+    const r=el('rect',{x,y:0,width:w,height:90,fill:p[2],rx:4},s); bindTip(r,p[0]+': $'+p[1].toLocaleString('ru-RU')+' — '+p[3]);
+    const tx=last?W:x+4, an=last?'end':'start';
+    el('text',{x:tx,y:150,'font-size':48,'font-weight':700,fill:C.ink,'text-anchor':an},s,'$'+p[1].toLocaleString('ru-RU'));
+    el('text',{x:tx,y:200,'font-size':34,fill:C.ink2,'text-anchor':an},s,p[0]);
+    x+=W*p[1]/tot;
+  });
+})();
+
+// 7: пилот
+(function(){
+  const s=document.getElementById('ch-pilot');
+  const P=[10,8,8,6], R=[12.8,14.4,13.6,13.6], Q=['I кв.','II кв.','III кв.','IV кв.'];
+  const x0=100,x1=680,y0=500,y1=30,max=20;
+  const X=i=>x0+(x1-x0)*i/3, Y=v=>y0-(y0-y1)*v/max;
+  [0,5,10,15,20].forEach(v=>{
+    el('line',{x1:x0,x2:x1,y1:Y(v),y2:Y(v),stroke:C.edge,'stroke-width':1.5},s);
+    el('text',{x:x0-16,y:Y(v)+11,'font-size':30,'text-anchor':'end',fill:C.muted},s,v+'%');
+  });
+  Q.forEach((q,i)=>el('text',{x:X(i),y:y0+50,'font-size':30,'text-anchor':'middle',fill:C.muted},s,q));
+  el('text',{x:x0,y:y0+94,'font-size':30,fill:C.muted},s,'Early Turnover · 2007');
+  [[R,C.cut,'без · 13,6%'],[P,C.keep,'пилот · 8%']].forEach(([d,c,lab])=>{
+    el('polyline',{points:d.map((v,i)=>X(i)+','+Y(v)).join(' '),fill:'none',stroke:c,'stroke-width':5,'stroke-linejoin':'round'},s);
+    d.forEach((v,i)=>{
+      el('circle',{cx:X(i),cy:Y(v),r:10,fill:c,stroke:C.paper,'stroke-width':2},s);
+      const hit=el('circle',{cx:X(i),cy:Y(v),r:28,class:'hit'},s);
+      bindTip(hit,lab.split(' ·')[0]+', '+Q[i]+': '+String(v).replace('.',',')+'%');
+    });
+    el('rect',{x:x1+22,y:Y(d[3])-8,width:16,height:16,fill:c,rx:3},s);
+    el('text',{x:x1+48,y:Y(d[3])+13,'font-size':38,'font-weight':700,fill:C.ink},s,lab);
+  });
+})();
+
+// 9: ROI
+bars('ch-roi',[['Удержание',270,C.keep,'270%'],['Адаптация',192,C.keep,'192%'],['Подбор',133,C.keep,'133%'],
+               ['Обучение',74,C.keep,'74%'],['Развитие',0,C.keep,'0%']],
+     {L:330,W:1180,max:300,h:68,gap:30,lab:44,val:48});
+
+// 10: проверка на прочность
+(function(){
+  const s=bars('ch-stress',[['Экономия',3.6e6,C.keep,'$3,6M'],['Потери',8.12e6,C.cut,'$8,12M'],['Потери ÷ 2',4.06e6,'#f3a37f','$4,06M']],
+     {L:360,W:1140,max:9e6,h:86,gap:28,lab:44,val:52});
+  const xs=360+1140*3.6e6/9e6;
+  el('line',{x1:xs,x2:xs,y1:-10,y2:340,stroke:C.ink,'stroke-width':3,'stroke-dasharray':'10 8'},s);
+})();
+
+// 11: калькулятор
+(function(){
+  const names={recruit:'Подбор',onboard:'Адаптация',training:'Обучение',develop:'Развитие',retain:'Удержание'};
+  const ctl=document.getElementById('ctl'); const cut={}; let k=1;
+  Object.keys(names).forEach(key=>{
+    cut[key]=30;
+    const lab=document.createElement('label'); lab.textContent=names[key]; lab.htmlFor='r-'+key;
+    const inp=document.createElement('input'); Object.assign(inp,{type:'range',min:0,max:50,step:5,value:30,id:'r-'+key});
+    const v=document.createElement('div'); v.className='v'; v.id='v-'+key;
+    inp.addEventListener('input',()=>{cut[key]=+inp.value; calc();});
+    ctl.append(lab,inp,v);
+  });
+  document.querySelectorAll('[data-all]').forEach(b=>b.addEventListener('click',()=>{
+    Object.keys(cut).forEach(key=>{cut[key]=+b.dataset.all; document.getElementById('r-'+key).value=cut[key];}); calc();}));
+  document.querySelectorAll('#k button').forEach(b=>b.addEventListener('click',()=>{
+    k=+b.dataset.k; document.querySelectorAll('#k button').forEach(x=>x.classList.toggle('on',x===b)); calc();}));
+  function calc(){
+    const e=M.effect30, f=key=>cut[key]/30;
+    const ttf=e.recruit*f('recruit'), early=e.onboard*f('onboard'), cert=e.training*f('training'),
+          dev=e.develop*f('develop'), ren=e.retain*f('retain');
+    const loss=k*( M.hires*ttf*M.day + M.hires*early/100*M.dep + M.contractors*cert/100*365*M.day
+                 + M.leads*dev/100*M.leadPremium + M.ending*ren/100*M.dep );
+    let save=0; Object.keys(cut).forEach(key=>{save+=M.budget[key]*cut[key]/100; document.getElementById('v-'+key).textContent='−'+cut[key]+'%';});
+    const net=save-loss;
+    document.getElementById('o-save').textContent=fmtM(save);
+    document.getElementById('o-loss').textContent=fmtM(loss);
+    const o=document.getElementById('o-net'); o.textContent=(net>=0?'+':'−')+fmtM(Math.abs(net)); o.style.color= net<0? '#b4400f' : C.ink;
+    const turn=(M.hires + k*(M.hires*early/100 + M.ending*ren/100))/M.contractors*100;
+    document.getElementById('o-turn').textContent='Текучесть 35% → '+turn.toFixed(1).replace('.',',')+'%'
+      +(save>0?' · $1 экономии = $'+(loss/save).toFixed(2).replace('.',',')+' потерь':'');
+  }
+  calc();
+})();
+
+// навигация и масштаб
+const slides=[...document.querySelectorAll('.slide')], stage=document.getElementById('stage');
+slides.forEach((s,i)=>{const p=s.querySelector('.pg'); if(p) p.textContent=(i+1)+' / '+slides.length;});
+let cur=0;
+function show(i){cur=Math.max(0,Math.min(slides.length-1,i)); slides.forEach((s,j)=>s.classList.toggle('active',j===cur));
+  try{history.replaceState(null,'','#'+(cur+1));}catch(e){} tip.style.opacity=0;}
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);
+  stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`;}
+addEventListener('resize',fit); fit();
+addEventListener('keydown',e=>{
+  const onRange=e.target && e.target.type==='range';
+  if(['ArrowRight','PageDown',' '].includes(e.key) && !(onRange && e.key==='ArrowRight')){e.preventDefault();show(cur+1);}
+  else if(['ArrowLeft','PageUp'].includes(e.key) && !(onRange && e.key==='ArrowLeft')){e.preventDefault();show(cur-1);}
+  else if(e.key==='Home')show(0); else if(e.key==='End')show(slides.length-1);
+});
+document.getElementById('prev').onclick=()=>show(cur-1);
+document.getElementById('next').onclick=()=>show(cur+1);
+show((parseInt(location.hash.slice(1))||1)-1);
+})();
+</script>
+</body>
+</html>
