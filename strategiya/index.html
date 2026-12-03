@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>РКА: стратегия роста</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* Контрастная палитра для проектора */
+  :root {
+    --ink: #000000;
+    --ink-2: #1a1a1a;
+    --label: #23332a;
+    --line: #9aa8a0;
+    --accent: #0b5a2e;
+    --accent-mid: #17803f;
+    --accent-soft: #dcefe3;
+    --red: #c4220f;
+    --card: #f0f3f1;
+    --card-line: #cfd8d3;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #ffffff; }
+  body {
+    font-family: "Inter", "Segoe UI", Arial, system-ui, sans-serif;
+    font-weight: 500;
+    color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .slide {
+    width: 1600px; height: 900px; flex: none;
+    background: #fff;
+    padding: 44px 52px 44px;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    row-gap: 30px;
+    transform-origin: center center;
+  }
+
+  /* Шапка */
+  .kicker { font-size: 18px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-size: 46px; line-height: 1.1; font-weight: 900; letter-spacing: -.02em; margin-top: 8px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lead { font-size: 23px; font-weight: 600; color: var(--ink-2); margin-top: 10px; }
+
+  /* Три колонки */
+  .mid { display: grid; grid-template-columns: 560px 450px 1fr; gap: 34px; min-height: 0; }
+  .mid > div { min-height: 0; display: flex; flex-direction: column; }
+  .bt { font-size: 21px; font-weight: 800; color: var(--label); margin-bottom: 14px; display: flex; align-items: center; gap: 12px; }
+  .bt .n { width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 19px; font-weight: 900; display: grid; place-items: center; flex: none; }
+
+  /* Ансофф */
+  .ansoff { flex: 1; display: grid; grid-template-columns: 32px 1fr 1fr; grid-template-rows: 28px 1fr 1fr; gap: 10px; }
+  .ax { font-size: 16px; font-weight: 800; color: var(--label); display: flex; align-items: center; justify-content: center; text-align: center; }
+  .ax.v { writing-mode: vertical-rl; transform: rotate(180deg); }
+  .q { border: 2px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; background: #fff; }
+  .q .rank { align-self: flex-start; font-size: 16px; font-weight: 800; padding: 4px 12px; border-radius: 99px; background: #e4e8e6; color: var(--ink); }
+  .q h3 { font-size: 25px; font-weight: 800; line-height: 1.1; }
+  .q p { font-size: 19px; line-height: 1.3; color: var(--ink-2); font-weight: 600; }
+  .q.pick { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .q.pick p { color: #fff; }
+  .q.pick .rank { background: #ffffff; color: var(--accent); }
+  .q.base { background: var(--accent-soft); border-color: var(--accent-mid); }
+  .q.base .rank { background: var(--accent-mid); color: #fff; }
+
+  /* Почему */
+  .why { gap: 14px; }
+  .reason { padding: 14px 18px; border-radius: 14px; background: var(--card); border: 2px solid var(--card-line); }
+  .reason b { display: block; font-size: 23px; font-weight: 800; margin-bottom: 6px; line-height: 1.15; }
+  .reason span { font-size: 19px; color: var(--ink-2); line-height: 1.35; font-weight: 600; display: block; }
+  .reason b.fact { font-size: 36px; color: var(--red); letter-spacing: -.02em; line-height: 1; }
+  .verdict { margin-top: auto; padding: 16px 18px; border-radius: 14px; background: var(--accent); color: #fff; font-size: 23px; font-weight: 800; line-height: 1.3; }
+
+  /* Шаги */
+  .steps { flex: 1; display: flex; flex-direction: column; justify-content: space-between; counter-reset: s; }
+  .step { display: grid; grid-template-columns: 46px 1fr; gap: 16px; align-items: start; padding: 14px 0; border-bottom: 2px solid var(--card-line); }
+  .step:first-child { padding-top: 0; }
+  .step:last-child { border-bottom: 0; padding-bottom: 0; }
+  .step::before { counter-increment: s; content: counter(s); width: 44px; height: 44px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 900; font-size: 23px; display: grid; place-items: center; }
+  .step .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+  .step b { font-size: 23px; font-weight: 800; line-height: 1.15; }
+  .step span { font-size: 19px; color: var(--ink-2); font-weight: 600; line-height: 1.35; display: block; }
+  .step .when { font-size: 17px; font-weight: 800; color: var(--accent); background: var(--accent-soft); border: 2px solid var(--accent-mid); padding: 3px 12px; border-radius: 99px; white-space: nowrap; display: inline-block; }
+
+  @media print {
+    @page { size: 1600px 900px; margin: 0; }
+    body { display: block; overflow: visible; }
+    .slide { transform: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="slide" id="slide">
+
+  <header>
+    <div class="kicker">СК «РКА» · Стратегические альтернативы</div>
+    <h1>Растём на ремонте магазинов, <em>которые у сетей уже работают</em></h1>
+    <p class="lead">Стратегия «Один подрядчик — серия объектов»: сеть один раз доверила нам точку — дальше ведём все её объекты</p>
+  </header>
+
+  <section class="mid">
+    <!-- 1. Ансофф -->
+    <div>
+      <div class="bt"><span class="n">1</span>Какие пути роста мы сравнили</div>
+      <div class="ansoff">
+        <div></div>
+        <div class="ax">Услуга как сейчас</div>
+        <div class="ax">Новая услуга</div>
+
+        <div class="ax v">Те же клиенты</div>
+        <div class="q base">
+          <span class="rank">№2 · база</span>
+          <h3>Проникновение</h3>
+          <p>Брать больше объектов у сетей, с которыми уже работаем</p>
+        </div>
+        <div class="q pick">
+          <span class="rank">№1 · выбираем</span>
+          <h3>Новый продукт</h3>
+          <p>Ремонт и замена инженерии в работающих магазинах</p>
+        </div>
+
+        <div class="ax v">Новые клиенты</div>
+        <div class="q">
+          <span class="rank">№3 · дорого</span>
+          <h3>Новый рынок</h3>
+          <p>Выйти в Москву и другие регионы</p>
+        </div>
+        <div class="q">
+          <span class="rank">№4 · не наше</span>
+          <h3>Диверсификация</h3>
+          <p>Строить склады и производства</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Почему -->
+    <div class="why">
+      <div class="bt" style="margin-bottom:0"><span class="n">2</span>Почему именно это</div>
+      <div class="reason">
+        <b class="fact">на 39% больше</b>
+        <span>магазинов в ТЦ Петербурга закрывается, чем открывается. Новых объектов мало — сети тратят деньги на ремонт того, что есть</span>
+      </div>
+      <div class="reason">
+        <b>Мы это уже умеем</b>
+        <span>Отделка и инженерия под ключ для сетей — новые компетенции не нужны</span>
+      </div>
+      <div class="reason">
+        <b>Другие пути дороже</b>
+        <span>Регион или склады — это новые клиенты, люди и вложения, которых у компании нет</span>
+      </div>
+      <div class="verdict">Итог: растём ≈22% в год, даже когда рынок новых открытий падает</div>
+    </div>
+
+    <!-- 3. Шаги -->
+    <div>
+      <div class="bt"><span class="n">3</span>Что делаем по шагам</div>
+      <div class="steps">
+        <div class="step"><div><div class="head"><b>Пробуем на одной сети</b><span class="when">2027</span></div><span>Проверяем точку и ремонтируем по частям — магазин не закрывается</span></div></div>
+        <div class="step"><div><div class="head"><b>Считаем деньги по каждому объекту</b><span class="when">2027</span></div><span>Видим, где зарабатываем, и поднимаем прибыль с 1% до 4%</span></div></div>
+        <div class="step"><div><div class="head"><b>Ищем новых клиентов</b><span class="when">2027–29</span></div><span>2–3 новые сети в год, чтобы не зависеть от трёх заказчиков</span></div></div>
+        <div class="step"><div><div class="head"><b>Растим команду</b><span class="when">2028</span></div><span>+6 человек и проверенные субподрядчики</span></div></div>
+        <div class="step"><div><div class="head"><b>Не рискуем деньгами</b><span class="when">всегда</span></div><span>Работаем с авансом, не демпингуем, в регионы — только под контракт</span></div></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+<script>
+  function fit() {
+    var s = document.getElementById('slide');
+    var k = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+    s.style.transform = 'scale(' + k + ')';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+</script>
+</body>
+</html>
