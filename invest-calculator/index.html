@@ -38,6 +38,7 @@ tr.hl td{background:#FFF8E1}
 .inp td{padding:0}
 .inp input,.inp select{font:inherit;font-size:14px;color:var(--in);background:var(--inbg);border:0;width:100%;min-width:84px;height:34px;padding:0 9px;text-align:right}
 .inp select{text-align:left;min-width:200px}
+.inp input.txt{text-align:left}
 .inp input.err,input.err{background:#F8D7DA;color:var(--bad)}
 .inp td.lab{padding:5px 9px;background:#fff;color:#000;white-space:nowrap}
 .inp td.t{padding:5px 9px;text-align:center;background:var(--head);font-weight:700}
@@ -79,7 +80,7 @@ footer{border-top:1px solid var(--grid);color:var(--soft);font-size:13px;padding
 <section class="sec">
 <h2>Исходные данные</h2>
 <p class="note" id="pnote"></p>
-<div class="scroll" style="margin-top:10px"><table class="inp" style="width:auto"><tr><td class="lab">Ставка дисконтирования r, %</td><td><input id="r" inputmode="decimal"></td><td class="lab">Ставка реинвестирования k, %</td><td><input id="k" inputmode="decimal"></td><td class="lab">Первый поток</td><td><select id="s"><option value="0">период 0 (сегодня)</option><option value="1">период 1 (конец 1-го года)</option></select></td></tr></table></div>
+<div class="scroll" style="margin-top:10px"><table class="inp" style="width:auto"><tr><td class="lab">Ставка дисконтирования r, %</td><td><input id="r" inputmode="decimal"></td><td class="lab">Ставка реинвестирования k, %</td><td><input id="k" inputmode="decimal"></td><td class="lab">Первый поток</td><td><select id="s"><option value="0">период 0 (сегодня)</option><option value="1">период 1 (конец 1-го года)</option></select></td></tr><tr><td class="lab">Единицы потоков</td><td><input id="cur" class="txt" placeholder="руб."></td><td class="lab">Длина периода</td><td><select id="per"><option value="год">год</option><option value="период">условный период</option></select></td><td class="lab"></td><td style="background:#fff"></td></tr></table></div>
 <div class="scroll" style="margin-top:10px"><table class="inp" id="grid" style="width:auto"></table></div>
 <div class="ctl">
 <button type="button" id="add">+ период</button><button type="button" id="del">− период</button>
@@ -93,7 +94,7 @@ footer{border-top:1px solid var(--grid);color:var(--soft);font-size:13px;padding
 <h2>Сводка</h2>
 <div class="two">
 <div><div class="scroll"><table id="sum"></table></div><p class="note" id="sumnote"></p></div>
-<div><p class="cap">NPV при разных ставках дисконтирования</p><div class="fig"><svg id="chart" role="img" aria-label="График NPV в зависимости от ставки"></svg></div><div class="legend" id="legend"></div></div>
+<div><p class="cap" id="chartcap">NPV при разных ставках дисконтирования</p><div class="fig"><svg id="chart" role="img" aria-label="График NPV в зависимости от ставки"></svg></div><div class="legend" id="legend"></div></div>
 </div>
 </section>
 
@@ -107,11 +108,11 @@ footer{border-top:1px solid var(--grid);color:var(--soft);font-size:13px;padding
 {
 //CALC-START
 const P = {
-  t1:{a:[-100000, 25000, 30000, 35000, 40000, 45000, 50000], b:[], r:10, k:5, s:0, note:"Задача 1. Покупка оборудования за 100 000 руб., доходы шесть лет, руб. r = 10 %, k = 5 %."},
-  t2:{a:[-2520, 14310, -30350, 28500, -10000], b:[], r:10, k:10, s:0, note:"Задача 2. Неординарный поток: знак меняется четыре раза. Ставка в условии не задана, принято 10 %."},
-  t3:{a:[-650, 100, 150, 200, 250, 400], b:[-500, 250, 200, 150, 100, 50], r:10, k:10, s:0, note:"Задача 3. Два взаимоисключающих проекта, млн руб., r = 10 %."},
-  t4:{a:[-393, -300, 280, 290, 280], b:[], r:15, k:15, s:1, note:"Задача 4. Инновационный проект, млн руб. Потоки на конец года, приведение к началу 1-го года. Альтернатива — банковский вклад под 15 %."},
-  own:{a:[-1000, 300, 400, 500, 200], b:[], r:12, k:6, s:0, note:"Свой проект. В ячейках пример, замените его своими числами."}
+  t1:{a:[-100000, 25000, 30000, 35000, 40000, 45000, 50000], b:[], r:10, k:5, s:0, cur:"руб.", per:"год", note:"Задача 1. Покупка оборудования за 100 000 руб., доходы шесть лет, руб. r = 10 %, k = 5 %."},
+  t2:{a:[-2520, 14310, -30350, 28500, -10000], b:[], r:10, k:10, s:0, cur:"ден. ед.", per:"период", note:"Задача 2. Неординарный поток: знак меняется четыре раза. Единицы и ставка в условии не заданы: суммы в денежных единицах, r = 10 %."},
+  t3:{a:[-650, 100, 150, 200, 250, 400], b:[-500, 250, 200, 150, 100, 50], r:10, k:10, s:0, cur:"млн руб.", per:"год", note:"Задача 3. Два взаимоисключающих проекта, млн руб., r = 10 %."},
+  t4:{a:[-393, -300, 280, 290, 280], b:[], r:15, k:15, s:1, cur:"млн руб.", per:"год", note:"Задача 4. Инновационный проект, млн руб. Потоки на конец года, приведение к началу 1-го года. Альтернатива — банковский вклад под 15 %."},
+  own:{a:[-1000, 300, 400, 500, 200], b:[], r:12, k:6, s:0, cur:"руб.", per:"год", note:"Свой проект. В ячейках пример, замените его своими числами."}
 };
 const num = c => {
   let s = String(c).replace(/[−–—]/g, "-").replace(/[\s  ]/g, "").replace(",", ".");
@@ -176,6 +177,12 @@ const d4 = x => nf(x, 4);
 const n3 = x => x == null || !isFinite(x) ? "—" : nf(x, Math.abs(x - 1) < 0.002 || Math.abs(x) < 0.002 ? 4 : 3);
 const pl = (n, a, b, c) => { const m = n % 100, l = n % 10; return n + " " + (m > 10 && m < 20 ? c : l === 1 ? a : l > 1 && l < 5 ? b : c); };
 const ym = y => { let a = Math.floor(y), m = Math.round((y - a) * 12); if (m === 12) { a++; m = 0; } return (a ? pl(a, "год", "года", "лет") : "") + (a && m ? " " : "") + (m ? pl(m, "месяц", "месяца", "месяцев") : ""); };
+const U = {cur:"руб.", per:"год"};
+const cu = () => U.cur ? ", " + U.cur : "";
+const mv = x => f(x) + (U.cur ? " " + U.cur : "");
+const yrH = () => U.per === "год" ? "лет" : "периодов";
+const yf = x => x == null || !isFinite(x) ? "—" : nf(x, 2) + " " + (U.per === "год" ? "года" : "периода");
+const yn = n => U.per === "год" ? pl(n, "год", "года", "лет") : pl(n, "период", "периода", "периодов");
 const yes = (c, a, b) => c ? `<span class="ok">${a}</span>` : `<span class="bad">${b}</span>`;
 const T = (heads, rows, o = {}) => `${o.cap ? `<p class="cap">${o.cap}</p>` : ""}<div class="scroll"><table><tr>${heads.map(h => `<th>${h}</th>`).join("")}</tr>${rows.map((r, i) => `<tr class="${(o.hl || []).includes(i) ? "hl" : ""}">${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}${o.tot ? `<tr class="${o.fin ? "fin" : "tot"}">${o.tot.map(c => `<td>${c}</td>`).join("")}</tr>` : ""}</table></div>`;
 const sec = (no, title, def, tables, formula, concl) => `<section class="sec"><h2>${no}. ${title}</h2><div class="body"><div class="tabs2">${tables}</div><div class="txt"><p>${def}</p>${formula ? `<div class="f">${formula}</div>` : ""}${concl ? `<p><b>Вывод.</b> ${concl.replace(/ < /g, " &lt; ")}</p>` : ""}</div></div></section>`;
@@ -183,7 +190,7 @@ const sec = (no, title, def, tables, formula, concl) => `<section class="sec"><h
 const ladder = (R, rates, mark) => {
   const u = [...new Set(rates.filter(x => x > -0.99 && x <= 3).map(x => Math.round(x * 1e6) / 1e6))].sort((a, b) => a - b);
   const isM = x => mark.some(m => Math.abs(m - x) < 1e-6);
-  return T(["Ставка", "NPV"], u.map(x => [isM(x) ? "IRR = " + rp(x) : rp(x) + (Math.abs(x - R.r) < 1e-6 ? " (r)" : ""), isM(x) ? "0" : ac(R.npvAt(x))]), {cap:"NPV при разных ставках", hl:u.map((x, i) => isM(x) ? i : -1)});
+  return T(["Ставка r", "NPV" + cu()], u.map(x => [isM(x) ? "IRR = " + rp(x) : rp(x) + (Math.abs(x - R.r) < 1e-6 ? " (r)" : ""), isM(x) ? "0" : ac(R.npvAt(x))]), {cap:"NPV при разных ставках", hl:u.map((x, i) => isM(x) ? i : -1)});
 };
 const irrInfo = R => {
   const z = R.irrs;
@@ -198,11 +205,11 @@ const sections = R => {
     `d = 1 / (1 + r)<sup>t</sup> = 1 / ${one(q)}<sup>t</sup>`,
     `1 рубль периода 1 стоит сегодня ${d4(1 / q)} руб., периода ${t[L]} — ${d4(R.d[L])} руб.`));
   out.push(sec(2, "Чистая приведённая стоимость (NPV, Net Present Value)", "Сумма всех потоков проекта, пересчитанных в сегодняшние деньги умножением на d.",
-    T(["Период t", "CF", "d", "PV = CF × d"], t.map((x, i) => [x, ac(cf[i]), d4(R.d[i]), ac(R.pv[i])]), {tot:["Итого", ac(R.cum[L]), "", ac(R.npv)], fin:true}),
-    `PV доходов = ${f(R.pvP)}<br>PV вложений = ${f(R.pvN)}<br>NPV = ${f(R.pvP)} − ${f(R.pvN)} = ${f(R.npv)}`,
-    R.npv > 0 ? `NPV = ${f(R.npv)} > 0, проект принимается: он выгоднее вложения под ${rp(r)}.` : `NPV = ${f(R.npv)} < 0, проект отклоняется: вложение под ${rp(r)} выгоднее.`));
-  out.push(sec(3, "Индекс доходности (PI) и рентабельность инвестиций (RI)", "PI (Profitability Index) — сколько приведённых доходов приходится на рубль приведённых вложений. RI (Return on Investment) — то же за вычетом самого рубля: RI = PI − 1.",
-    T(["Показатель", "Формула", "Расчёт", "Значение", "Критерий"], [["PI", "PV доходов / PV вложений", f(R.pvP) + " / " + f(R.pvN), "<b>" + n3(R.pi) + "</b>", "> 1"], ["RI", "NPV / PV вложений", f(R.npv) + " / " + f(R.pvN), "<b>" + n3(R.ri) + "</b>", "> 0"]]),
+    T(["Период t", "CF" + cu(), "d", "PV = CF × d" + cu()], t.map((x, i) => [x, ac(cf[i]), d4(R.d[i]), ac(R.pv[i])]), {tot:["Итого", ac(R.cum[L]), "", ac(R.npv)], fin:true}),
+    `PV доходов = ${mv(R.pvP)}<br>PV вложений = ${mv(R.pvN)}<br>NPV = ${f(R.pvP)} − ${f(R.pvN)} = ${mv(R.npv)}`,
+    R.npv > 0 ? `NPV = ${mv(R.npv)} > 0, проект принимается: он выгоднее вложения под ${rp(r)}.` : `NPV = ${mv(R.npv)} < 0, проект отклоняется: вложение под ${rp(r)} выгоднее.`));
+  out.push(sec(3, "Индекс доходности (PI) и рентабельность инвестиций (RI)", "PI (Profitability Index) — сколько приведённых доходов приходится на рубль приведённых вложений. RI (Return on Investment) — то же за вычетом самого рубля: RI = PI − 1. Оба показателя безразмерные, в долях единицы.",
+    T(["Показатель", "Формула", "Расчёт" + cu(), "Значение, доли ед.", "Критерий"], [["PI", "PV доходов / PV вложений", f(R.pvP) + " / " + f(R.pvN), "<b>" + n3(R.pi) + "</b>", "> 1"], ["RI", "NPV / PV вложений", f(R.npv) + " / " + f(R.pvN), "<b>" + n3(R.ri) + "</b>", "> 0"]]),
     `PI = ${f(R.pvP)} / ${f(R.pvN)} = ${n3(R.pi)}<br>RI = ${n3(R.pi)} − 1 = ${n3(R.ri)}`,
     R.pi == null ? "Нет вложений, показатели не считаются." : R.pi > 1 ? `PI > 1 и RI > 0, проект принимается. На рубль вложений приходится ${nf(R.pi, 2)} руб. доходов в сегодняшних деньгах.` : `PI < 1 и RI < 0, проект отклоняется. На рубль вложений приходится ${nf(R.pi, 2)} руб. доходов в сегодняшних деньгах.`));
   const z = R.irrs, I = irrInfo(R);
@@ -210,12 +217,12 @@ const sections = R => {
     let tabs = ladder(R, [0, r, I.a - 0.05, I.a, I.b, I.a + 0.05, I.x], [I.x]);
     if (!I.exact) {
       const da = t.map(v => 1 / (1 + I.a) ** v), db = t.map(v => 1 / (1 + I.b) ** v);
-      tabs += T(["t", "CF", `d (${rp(I.a)})`, `PV (${rp(I.a)})`, `d (${rp(I.b)})`, `PV (${rp(I.b)})`], t.map((v, i) => [v, ac(cf[i]), d4(da[i]), ac(cf[i] * da[i]), d4(db[i]), ac(cf[i] * db[i])]), {cap:"Подбор ставки", tot:["NPV", "", "", ac(I.n1), "", ac(I.n2)]});
+      tabs += T(["t", "CF", `d (${rp(I.a)})`, `PV (${rp(I.a)})`, `d (${rp(I.b)})`, `PV (${rp(I.b)})`], t.map((v, i) => [v, ac(cf[i]), d4(da[i]), ac(cf[i] * da[i]), d4(db[i]), ac(cf[i] * db[i])]), {cap:"Подбор ставки" + (U.cur ? ", суммы в " + U.cur : ""), tot:["NPV", "", "", ac(I.n1), "", ac(I.n2)]});
     }
     if (R.ordinary && cf[0] < 0 && cf.slice(1).every(c => c >= 0) && t[0] === 0) {
       let bal = -cf[0]; const rows = [];
       for (let i = 1; i <= L; i++) { const g = bal * (1 + I.x), e = g - cf[i]; rows.push([t[i], f(bal), f(g), ac(-cf[i]), Math.abs(e) < 0.5 ? "0" : ac(e)]); bal = e; }
-      tabs += T(["Период", "Остаток на начало", `С процентами ${rp(I.x)}`, "Снято (CF)", "Остаток на конец"], rows, {cap:`Проверка: вклад ${f(-cf[0])} под ${rp(I.x)}, каждый период снимаем поток проекта`});
+      tabs += T(["Период", "Остаток на начало" + cu(), `С процентами ${rp(I.x)}` + cu(), "Снято (CF)" + cu(), "Остаток на конец" + cu()], rows, {cap:`Проверка: вклад ${mv(-cf[0])} под ${rp(I.x)}, каждый период снимаем поток проекта`});
     }
     out.push(sec(4, "Внутренняя норма доходности (IRR, Internal Rate of Return)", "Ставка, при которой NPV = 0. Формулы для неё нет, её находят подбором: ищут две соседние ставки, где NPV меняет знак, и интерполируют.", tabs,
       I.exact ? `При r = ${rp(I.a)} NPV = 0, IRR = ${rp(I.a)}` : `IRR ≈ r₁ + NPV₁ / (NPV₁ − NPV₂) × (r₂ − r₁)<br>= ${rp(I.a)} + ${f(I.n1)} / (${f(I.n1)} − (${f(I.n2)})) × 1 %<br>= ${rp(I.a + I.n1 / (I.n1 - I.n2) * 0.01)}; точное значение ${rp(I.x)}`,
@@ -234,25 +241,25 @@ const sections = R => {
   const negs = cf.map((c, i) => c < 0 ? i : -1).filter(i => i >= 0);
   const negTxt = negs.length === 1 && t[negs[0]] === 0 ? f(R.pvN) : negs.map(i => f(-cf[i]) + " × " + d4(R.d[i])).join(" + ") + " = " + f(R.pvN);
   out.push(sec(5, "Модифицированные NPV и IRR (MNPV, MIRR)", `Доходы проекта реинвестируются под k = ${rp(k)} до конца периода ${n}. Наращенную сумму FV дисконтируют по r и сравнивают с приведёнными вложениями.`,
-    T(["Период t", "CF", "Лет до конца", "(1 + k)<sup>лет</sup>", "FV на конец периода " + n], t.map((x, i) => cf[i] > 0 ? [x, ac(cf[i]), n - x, d4((1 + k) ** (n - x)), f(R.fv[i])] : [x, ac(cf[i]), "", "", ""]), {tot:["FV", "", "", "", f(R.FV)]}),
-    `PV вложений = ${negTxt}<br>MNPV = ${f(R.FV)} / ${one(q)}<sup>${n}</sup> − ${f(R.pvN)} = ${f(R.FV / q ** n)} − ${f(R.pvN)} = ${f(R.mnpv)}` + (R.mirr == null ? "" : `<br>MIRR = (${f(R.FV)} / ${f(R.pvN)})<sup>1/${n}</sup> − 1 = ${rp(R.mirr)}`),
-    R.mirr == null ? "MIRR не считается: нужны и вложения, и доходы." : `MNPV = ${f(R.mnpv)} ${R.mnpv > 0 ? "> 0" : "< 0"}, MIRR = ${rp(R.mirr)} ${R.mirr > r ? ">" : "<"} r = ${rp(r)}: ${R.mnpv > 0 && R.mirr > r ? "проект принимается." : "проект отклоняется."}${Math.abs(k - r) < 1e-9 ? " При k = r MNPV совпадает с NPV." : ""}`));
-  const payF = p => `${p.full} + ${f(p.left)} / ${f(p.got)} = ${nf(p.y, 2)}`;
-  const payC = (p, nm) => p ? `${nm} = ${nf(p.y, 2)} (≈ ${ym(p.y)}) при сроке проекта ${n}${p.again ? ". После этого накопленная сумма снова уходит в минус, поэтому срок условный." : ", проект окупается."}` : `Накопленная сумма не становится положительной, проект не окупается за ${n} периодов.`;
+    T(["Период t", "CF" + cu(), (U.per === "год" ? "Лет" : "Периодов") + " до конца", "(1 + k)<sup>" + (U.per === "год" ? "лет" : "пер.") + "</sup>", "FV на конец периода " + n + cu()], t.map((x, i) => cf[i] > 0 ? [x, ac(cf[i]), n - x, d4((1 + k) ** (n - x)), f(R.fv[i])] : [x, ac(cf[i]), "", "", ""]), {tot:["FV", "", "", "", f(R.FV)]}),
+    `PV вложений = ${negTxt}${U.cur ? " " + U.cur : ""}<br>MNPV = ${f(R.FV)} / ${one(q)}<sup>${n}</sup> − ${f(R.pvN)} = ${f(R.FV / q ** n)} − ${f(R.pvN)} = ${mv(R.mnpv)}` + (R.mirr == null ? "" : `<br>MIRR = (${f(R.FV)} / ${f(R.pvN)})<sup>1/${n}</sup> − 1 = ${rp(R.mirr)}`),
+    R.mirr == null ? "MIRR не считается: нужны и вложения, и доходы." : `MNPV = ${mv(R.mnpv)} ${R.mnpv > 0 ? "> 0" : "< 0"}, MIRR = ${rp(R.mirr)} ${R.mirr > r ? ">" : "<"} r = ${rp(r)}: ${R.mnpv > 0 && R.mirr > r ? "проект принимается." : "проект отклоняется."}${Math.abs(k - r) < 1e-9 ? " При k = r MNPV совпадает с NPV." : ""}`));
+  const payF = p => `${p.full} + ${f(p.left)} / ${f(p.got)} = ${yf(p.y)}`;
+  const payC = (p, nm) => p ? `${nm} = ${yf(p.y)}${U.per === "год" ? ` (≈ ${ym(p.y)})` : ""} при сроке проекта ${yn(n)}${p.again ? ". После этого накопленная сумма снова уходит в минус, поэтому срок условный." : ", проект окупается."}` : `Накопленная сумма не становится положительной, проект не окупается за ${yn(n)}.`;
   const pp = R.pp, dp = R.dpp;
   out.push(sec(6, "Простой срок окупаемости (PP, Payback Period)", "Период, за который накопленная сумма потоков без дисконтирования становится неотрицательной. Внутри года деньги считаются поступающими равномерно.",
-    T(["Период t", "CF", "Накопленный CF"], t.map((x, i) => [x, ac(cf[i]), ac(R.cum[i])]), {hl:pp ? [pp.j] : []}),
+    T(["Период t", "CF" + cu(), "Накопленный CF" + cu()], t.map((x, i) => [x, ac(cf[i]), ac(R.cum[i])]), {hl:pp ? [pp.j] : []}),
     pp ? `PP = ${payF(pp)}` : "", payC(pp, "PP")));
   out.push(sec(7, "Дисконтированный срок окупаемости (DPP, Discounted Payback Period)", "То же, но накапливаются приведённые потоки (PV). DPP всегда не меньше PP.",
-    T(["Период t", "CF", "d", "PV", "Накопленный PV"], t.map((x, i) => [x, ac(cf[i]), d4(R.d[i]), ac(R.pv[i]), ac(R.cpv[i])]), {hl:dp ? [dp.j] : []}),
+    T(["Период t", "CF" + cu(), "d", "PV" + cu(), "Накопленный PV" + cu()], t.map((x, i) => [x, ac(cf[i]), d4(R.d[i]), ac(R.pv[i]), ac(R.cpv[i])]), {hl:dp ? [dp.j] : []}),
     dp ? `DPP = ${payF(dp)}` : "", payC(dp, "DPP")));
   const used = t.map((x, i) => R.tpv[i] == null ? -1 : i).filter(i => i >= 0);
   out.push(sec(8, "Дюрация (D, Duration)", R.ordinary ? "Средневзвешенный срок поступления доходов (дюрация Маколея). Веса — приведённые стоимости доходов." : "Средневзвешенный срок поступления потоков. Для неординарного потока в расчёт входят все потоки после периода 0, как в отчёте.",
-    T(["Период t", "PV", "t × PV"], used.map(i => [t[i], ac(R.pv[i]), ac(R.tpv[i])]), {tot:["Сумма", ac(R.sPVd), ac(R.sTPV)]}),
-    `D = Σ t × PV / Σ PV = ${f(R.sTPV)} / ${f(R.sPVd)} = ${R.dur == null ? "—" : nf(R.dur, 2)}`,
-    R.dur == null ? "Не считается." : R.ordinary ? `D = ${nf(R.dur, 2)}: в среднем доходы поступают через ${nf(R.dur, 2)} периода. Чем больше D, тем сильнее NPV падает при росте ставки.` : `D = ${nf(R.dur, 2)}. Часть весов отрицательная, поэтому у показателя нет экономического смысла.`));
+    T(["Период t", "PV" + cu(), "t × PV" + (U.cur ? ", " + U.cur + " × " + yrH() : "")], used.map(i => [t[i], ac(R.pv[i]), ac(R.tpv[i])]), {tot:["Сумма", ac(R.sPVd), ac(R.sTPV)]}),
+    `D = Σ t × PV / Σ PV = ${f(R.sTPV)} / ${f(R.sPVd)} = ${yf(R.dur)}`,
+    R.dur == null ? "Не считается." : R.ordinary ? `D = ${yf(R.dur)}: в среднем доходы поступают через ${yf(R.dur)}. Чем больше D, тем сильнее NPV падает при росте ставки.` : `D = ${yf(R.dur)}. Часть весов отрицательная, поэтому у показателя нет экономического смысла.`));
   out.push(sec(9, "Сводная таблица расчёта", "Все промежуточные величины по периодам.",
-    T(["t", "CF", "d", "PV", "Накопл. CF", "Накопл. PV", "t × PV", "FV под k"], t.map((x, i) => [x, ac(cf[i]), d4(R.d[i]), ac(R.pv[i]), ac(R.cum[i]), ac(R.cpv[i]), R.tpv[i] == null ? "" : ac(R.tpv[i]), R.fv[i] ? f(R.fv[i]) : ""]), {tot:["Итого", ac(R.cum[L]), "", ac(R.npv), "", "", ac(R.sTPV), f(R.FV)]}),
+    T(["t", "CF", "d", "PV", "Накопл. CF", "Накопл. PV", "t × PV", "FV под k"], t.map((x, i) => [x, ac(cf[i]), d4(R.d[i]), ac(R.pv[i]), ac(R.cum[i]), ac(R.cpv[i]), R.tpv[i] == null ? "" : ac(R.tpv[i]), R.fv[i] ? f(R.fv[i]) : ""]), {cap:U.cur ? "Суммы в " + U.cur + ", t в " + yrH() : "", tot:["Итого", ac(R.cum[L]), "", ac(R.npv), "", "", ac(R.sTPV), f(R.FV)]}),
     "", ""));
   return out.join("");
 };
@@ -262,27 +269,28 @@ const summary = (A, B, fisher) => {
   const irrV = R => { const I = irrInfo(R); return I ? rp(I.x) : R.irrs.length ? R.irrs.map(x => rp(x)).join("; ") : "нет"; };
   if (!B) {
     const rows = [
-      ["NPV", ac(A.npv), "> 0", yes(A.npv > 0, "принять", "отклонить")],
-      ["PI", n3(A.pi), "> 1", yes(A.pi > 1, "принять", "отклонить")],
-      ["RI", n3(A.ri), "> 0", yes(A.ri > 0, "принять", "отклонить")],
-      ["IRR", irrV(A), "> " + rp(r), IA ? yes(IA.x > r, "принять", "отклонить") : '<span class="na">неприменим</span>'],
-      ["MNPV", ac(A.mnpv), "> 0", yes(A.mnpv > 0, "принять", "отклонить")],
-      ["MIRR", rp(A.mirr), "> " + rp(r), A.mirr == null ? '<span class="na">—</span>' : yes(A.mirr > r, "принять", "отклонить")],
-      ["PP", A.pp ? nf(A.pp.y, 2) : "нет", "≤ " + A.n, yes(!!A.pp && !A.pp.again, "окупается", A.pp ? "условно" : "не окупается")],
-      ["DPP", A.dpp ? nf(A.dpp.y, 2) : "нет", "≤ " + A.n, yes(!!A.dpp && !A.dpp.again, "окупается", A.dpp ? "условно" : "не окупается")],
-      ["D", A.dur == null ? "—" : nf(A.dur, 2), "", A.ordinary ? '<span class="na">справочно</span>' : '<span class="na">не имеет смысла</span>']
+      ["NPV", ac(A.npv), U.cur, "> 0", yes(A.npv > 0, "принять", "отклонить")],
+      ["PI", n3(A.pi), "доли ед.", "> 1", yes(A.pi > 1, "принять", "отклонить")],
+      ["RI", n3(A.ri), "доли ед.", "> 0", yes(A.ri > 0, "принять", "отклонить")],
+      ["IRR", irrV(A).replace(/ %/g, ""), "%", "> " + rp(r), IA ? yes(IA.x > r, "принять", "отклонить") : '<span class="na">неприменим</span>'],
+      ["MNPV", ac(A.mnpv), U.cur, "> 0", yes(A.mnpv > 0, "принять", "отклонить")],
+      ["MIRR", rp(A.mirr).replace(" %", ""), "%", "> " + rp(r), A.mirr == null ? '<span class="na">—</span>' : yes(A.mirr > r, "принять", "отклонить")],
+      ["PP", A.pp ? nf(A.pp.y, 2) : "нет", yrH(), "≤ " + A.n, yes(!!A.pp && !A.pp.again, "окупается", A.pp ? "условно" : "не окупается")],
+      ["DPP", A.dpp ? nf(A.dpp.y, 2) : "нет", yrH(), "≤ " + A.n, yes(!!A.dpp && !A.dpp.again, "окупается", A.dpp ? "условно" : "не окупается")],
+      ["D", A.dur == null ? "—" : nf(A.dur, 2), yrH(), "", A.ordinary ? '<span class="na">справочно</span>' : '<span class="na">не имеет смысла</span>']
     ];
-    $("sum").innerHTML = `<tr><th>Показатель</th><th>Значение</th><th>Критерий</th><th>Решение</th></tr>` + rows.map(x => `<tr>${x.map(c => `<td>${c}</td>`).join("")}</tr>`).join("") + `<tr class="fin"><td>Итог (по NPV)</td><td></td><td></td><td>${yes(A.npv > 0, "проект принять", "проект отклонить")}</td></tr>`;
+    $("sum").innerHTML = `<tr><th>Показатель</th><th>Значение</th><th>Ед. изм.</th><th>Критерий</th><th>Решение</th></tr>` + rows.map(x => `<tr>${x.map(c => `<td>${c}</td>`).join("")}</tr>`).join("") + `<tr class="fin"><td>Итог (по NPV)</td><td></td><td></td><td></td><td>${yes(A.npv > 0, "проект принять", "проект отклонить")}</td></tr>`;
     $("sumnote").textContent = A.ordinary ? "" : "Поток неординарный: IRR и дюрация не применяются, решение по NPV и MIRR.";
     return;
   }
   const one1 = R => { const I = irrInfo(R); return I ? I.x : null; };
-  const rows = [["NPV", A.npv, B.npv, 1, ac], ["PI", A.pi, B.pi, 1, n3], ["IRR", one1(A), one1(B), 1, rp], ["MNPV", A.mnpv, B.mnpv, 1, ac], ["MIRR", A.mirr, B.mirr, 1, rp], ["PP", A.pp && A.pp.y, B.pp && B.pp.y, -1, x => nf(x, 2)], ["DPP", A.dpp && A.dpp.y, B.dpp && B.dpp.y, -1, x => nf(x, 2)], ["D", A.dur, B.dur, -1, x => nf(x, 2)]];
+  const pc = x => rp(x).replace(" %", ""), y2 = x => nf(x, 2);
+  const rows = [["NPV", U.cur, A.npv, B.npv, 1, ac], ["PI", "доли ед.", A.pi, B.pi, 1, n3], ["IRR", "%", one1(A), one1(B), 1, pc], ["MNPV", U.cur, A.mnpv, B.mnpv, 1, ac], ["MIRR", "%", A.mirr, B.mirr, 1, pc], ["PP", yrH(), A.pp && A.pp.y, B.pp && B.pp.y, -1, y2], ["DPP", yrH(), A.dpp && A.dpp.y, B.dpp && B.dpp.y, -1, y2], ["D", yrH(), A.dur, B.dur, -1, y2]];
   const best = A.npv >= B.npv ? "А" : "В";
-  $("sum").innerHTML = `<tr><th>Показатель</th><th>Проект А</th><th>Проект В</th><th>Лучше</th></tr>` + rows.map(([h, a, b, dir, fm]) => { const ok = a != null && b != null; const w = !ok ? "—" : Math.abs(a - b) <= 0.0025 * Math.max(Math.abs(a), Math.abs(b)) ? "≈" : (a - b) * dir > 0 ? "А" : "В"; return `<tr><td>${h}</td><td>${a == null ? "—" : fm(a)}</td><td>${b == null ? "—" : fm(b)}</td><td>${w}</td></tr>`; }).join("") +
-    `<tr class="fin"><td>Итог (по NPV)</td><td></td><td></td><td>${Math.max(A.npv, B.npv) > 0 ? `<span class="ok">проект ${best}</span>` : '<span class="bad">оба отклонить</span>'}</td></tr>`;
+  $("sum").innerHTML = `<tr><th>Показатель</th><th>Ед. изм.</th><th>Проект А</th><th>Проект В</th><th>Лучше</th></tr>` + rows.map(([h, un, a, b, dir, fm]) => { const ok = a != null && b != null; const w = !ok ? "—" : Math.abs(a - b) <= 0.0025 * Math.max(Math.abs(a), Math.abs(b)) ? "≈" : (a - b) * dir > 0 ? "А" : "В"; return `<tr><td>${h}</td><td>${un}</td><td>${a == null ? "—" : fm(a)}</td><td>${b == null ? "—" : fm(b)}</td><td>${w}</td></tr>`; }).join("") +
+    `<tr class="fin"><td>Итог (по NPV)</td><td></td><td></td><td></td><td>${Math.max(A.npv, B.npv) > 0 ? `<span class="ok">проект ${best}</span>` : '<span class="bad">оба отклонить</span>'}</td></tr>`;
   let txt = "При конфликте показателей решение принимается по NPV.";
-  if (fisher != null) { const lo = A.npvAt(fisher / 2) > B.npvAt(fisher / 2) ? "А" : "В"; txt += ` Точка Фишера ${rp(fisher)} (NPV ≈ ${f(A.npvAt(fisher))}): при ставке ниже выгоднее ${lo}, выше — ${lo === "А" ? "В" : "А"}. Ставка r = ${rp(r)} ${r < fisher ? "ниже" : "выше"} точки Фишера.`; }
+  if (fisher != null) { const lo = A.npvAt(fisher / 2) > B.npvAt(fisher / 2) ? "А" : "В"; txt += ` Точка Фишера ${rp(fisher)} (NPV ≈ ${mv(A.npvAt(fisher))}): при ставке ниже выгоднее ${lo}, выше — ${lo === "А" ? "В" : "А"}. Ставка r = ${rp(r)} ${r < fisher ? "ниже" : "выше"} точки Фишера.`; }
   $("sumnote").textContent = txt;
 };
 
@@ -292,7 +300,7 @@ const draw = () => {
   const allIrr = list.flatMap(R => R.irrs).filter(x => x > 0);
   let xm = Math.max(0.3, cur.r * 2, ...allIrr.map(x => x * 1.4));
   xm = Math.min(Math.ceil(xm * 10) / 10, 2);
-  const L = W < 520 ? 56 : 72, Rm = 16, Tp = 16, Bm = 30, N = 160;
+  const L = W < 520 ? 56 : 72, Rm = 16, Tp = 26, Bm = 30, N = 160;
   const series = list.map(R => Array.from({length:N + 1}, (_, i) => { const x = xm * i / N; return [x, R.npvAt(x)]; }));
   let ys = series.flat().map(p => p[1]).concat(0), y0 = Math.min(...ys), y1 = Math.max(...ys);
   if (y1 - y0 === 0) y1 = y0 + 1;
@@ -309,28 +317,32 @@ const draw = () => {
   let c = 0;
   list.forEach((R, i) => R.irrs.filter(x => x > 0 && x <= xm).forEach(x => { const up = c++ % 2 === 0; g += `<rect x="${X(x) - 3.5}" y="${Y(0) - 3.5}" width="7" height="7" fill="${i ? "#ED7D31" : "#1F3864"}"/><text x="${X(x)}" y="${Y(0) + (up ? -10 : 20)}" text-anchor="middle" style="fill:#000">${rp(x)}</text>`; }));
   if (cur.fisher != null && cur.fisher <= xm) { const fy = list[0].npvAt(cur.fisher); g += `<circle cx="${X(cur.fisher)}" cy="${Y(fy)}" r="4.5" fill="#fff" stroke="#000" stroke-width="1.5"/><text x="${X(cur.fisher) - 8}" y="${Y(fy) - 10}" text-anchor="end" style="fill:#000">точка Фишера ${rp(cur.fisher)}</text>`; }
+  g += `<text x="${L}" y="${Tp - 9}" style="font-weight:700">NPV${cu()}</text><text x="${W - Rm}" y="${Tp - 9}" text-anchor="end" style="font-weight:700">ставка r, %</text>`;
   s.innerHTML = g;
 };
 
 const $ = id => document.getElementById(id);
 let cur = {list:[], r:0.1, fisher:null};
 const ro = new ResizeObserver(() => draw()); ro.observe($("chart"));
-const fresh = p => { const o = P[p]; return {p, a:o.a.map(String), b:o.b.length ? o.b.map(String) : o.a.map(() => ""), useB:o.b.length > 0, r:String(o.r), k:String(o.k), s:o.s, view:"a"}; };
+const fresh = p => { const o = P[p]; return {p, a:o.a.map(String), b:o.b.length ? o.b.map(String) : o.a.map(() => ""), useB:o.b.length > 0, r:String(o.r), k:String(o.k), s:o.s, cur:o.cur, per:o.per, view:"a"}; };
 let st = fresh("t1");
-try { const sv = JSON.parse(localStorage.getItem("invmodel2")); if (sv && Array.isArray(sv.a)) st = Object.assign(st, sv); } catch (e) {}
-const save = () => { try { localStorage.setItem("invmodel2", JSON.stringify(st)); } catch (e) {} };
+try { const sv = JSON.parse(localStorage.getItem("invmodel3")); if (sv && Array.isArray(sv.a)) st = Object.assign(st, sv); } catch (e) {}
+const save = () => { try { localStorage.setItem("invmodel3", JSON.stringify(st)); } catch (e) {} };
 const fmtIn = v => { const x = num(v); return v === "" || isNaN(x) ? v : nf(x, Number.isInteger(x) ? 0 : 2); };
 
+const syncU = () => { U.cur = String(st.cur || "").trim(); U.per = st.per === "период" ? "период" : "год"; };
 const grid = () => {
+  syncU();
   const n = st.a.length, s0 = +st.s;
   while (st.b.length < n) st.b.push(""); st.b.length = n;
-  const head = `<tr><td class="lab">Период t</td>${st.a.map((_, i) => `<td class="t">${s0 + i}</td>`).join("")}</tr>`;
+  const head = `<tr><td class="lab">Период t, ${U.per === "год" ? "годы" : "периоды"}</td>${st.a.map((_, i) => `<td class="t">${s0 + i}</td>`).join("")}</tr>`;
   const row = (key, lab) => `<tr><td class="lab">${lab}</td>${st[key].map((v, i) => `<td><input data-k="${key}" data-i="${i}" inputmode="decimal" value="${String(fmtIn(v)).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}" aria-label="${lab}, период ${s0 + i}"></td>`).join("")}</tr>`;
-  $("grid").innerHTML = head + row("a", st.useB ? "CF проекта А" : "Денежный поток CF") + (st.useB ? row("b", "CF проекта В") : "");
+  $("grid").innerHTML = head + row("a", (st.useB ? "CF проекта А" : "Денежный поток CF") + cu()) + (st.useB ? row("b", "CF проекта В" + cu()) : "");
 };
-const fill = () => { $("r").value = String(st.r).replace(".", ","); $("k").value = String(st.k).replace(".", ","); $("s").value = st.s; $("useb").checked = st.useB; grid(); };
+const fill = () => { $("r").value = String(st.r).replace(".", ","); $("k").value = String(st.k).replace(".", ","); $("s").value = st.s; $("useb").checked = st.useB; $("cur").value = st.cur || ""; $("per").value = st.per || "год"; grid(); };
 
 const run = () => {
+  syncU();
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === st.p));
   $("pnote").textContent = (P[st.p] || P.own).note;
   const A = st.a.map(num), B = st.b.map(num), r = num(st.r) / 100, k = num(st.k) / 100, s0 = +st.s;
@@ -345,6 +357,7 @@ const run = () => {
   const fz = RB ? roots(x => RA.npvAt(x) - RB.npvAt(x)).filter(x => x > 0) : [];
   cur = {list:RB ? [RA, RB] : [RA], r, fisher:fz.length ? fz[0] : null};
   summary(RA, RB, cur.fisher);
+  $("chartcap").textContent = "NPV при разных ставках дисконтирования" + cu();
   $("legend").innerHTML = `<span><i></i>${RB ? "Проект А" : "NPV проекта"}</span>${RB ? '<span><i class="b"></i>Проект В</span>' : ""}<span><i class="r"></i>ставка r</span><span>■ IRR</span>${cur.fisher != null ? "<span>○ точка Фишера</span>" : ""}`;
   $("view").hidden = !RB;
   if (!RB) st.view = "a";
@@ -357,6 +370,8 @@ $("tabs").addEventListener("click", e => { const b = e.target.closest("button");
 $("view").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { st.view = b.dataset.v; save(); run(); } });
 ["r", "k"].forEach(id => $(id).addEventListener("input", e => { st[id] = String(e.target.value).replace(",", "."); save(); run(); }));
 $("s").addEventListener("change", e => { st.s = +e.target.value; grid(); save(); run(); });
+$("cur").addEventListener("input", e => { st.cur = e.target.value; grid(); save(); run(); });
+$("per").addEventListener("change", e => { st.per = e.target.value; grid(); save(); run(); });
 $("useb").addEventListener("change", e => { st.useB = e.target.checked; grid(); save(); run(); });
 $("add").addEventListener("click", () => { st.a.push("0"); st.b.push(""); grid(); save(); run(); });
 $("del").addEventListener("click", () => { if (st.a.length > 2) { st.a.pop(); st.b.pop(); grid(); save(); run(); } });
